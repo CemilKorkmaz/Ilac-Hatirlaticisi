@@ -92,7 +92,7 @@ class MedicationTile extends StatelessWidget {
                 ),
                 CupertinoSwitch(
                   value: medication.enabled,
-                  activeColor: colors.green,
+                  activeTrackColor: colors.green,
                   onChanged: onEnabledChanged,
                 ),
               ],

@@ -61,7 +61,6 @@ class _TodayScreenState extends State<TodayScreen> {
             largeTitle: Text(l10n.t('today')),
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
-              minSize: 0,
               onPressed: () => openMedicationForm(context),
               child: Icon(CupertinoIcons.add, size: 25, color: colors.accent),
             ),
@@ -373,7 +372,6 @@ class _NextDoseCard extends StatelessWidget {
           const SizedBox(width: 10),
           CupertinoButton(
             padding: EdgeInsets.zero,
-            minSize: 0,
             onPressed: () async {
               await Haptics.success();
               await onTake();
@@ -442,7 +440,6 @@ class _NotificationsBanner extends StatelessWidget {
           ),
           CupertinoButton(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            minSize: 0,
             onPressed: () async {
               final NotificationService notifications =
                   context.read<NotificationService>();

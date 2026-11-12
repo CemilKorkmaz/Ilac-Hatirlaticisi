@@ -41,7 +41,9 @@ jobs:
       # android/ ve ios/ klasörleri depoda yok; oluşturur, bildirim izinlerini
       # (manifest + desugaring) uygular ve pub get çalıştırır.
       - name: Prepare platform folders
-        run: bash tool/setup.sh
+        run: |
+          set -o pipefail
+          bash tool/setup.sh 2>&1 | tee /tmp/setup.txt
 
       - name: Analyze
         run: |
@@ -54,7 +56,9 @@ jobs:
           flutter test --reporter expanded 2>&1 | tee /tmp/test.txt
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee /tmp/build.txt
 
       - name: Rename APK
         run: |
@@ -77,7 +81,7 @@ jobs:
           set +e
           {
             echo "### APK build failure — \`$GITHUB_SHA\`"
-            for f in /tmp/analyze.txt /tmp/test.txt /tmp/build.txt; do
+            for f in /tmp/setup.txt /tmp/analyze.txt /tmp/test.txt /tmp/build.txt; do
               if [ -f "$f" ]; then
                 echo
                 echo "#### $(basename "$f")"

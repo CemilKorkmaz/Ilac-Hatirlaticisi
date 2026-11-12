@@ -97,7 +97,7 @@ class NotificationService {
         requestSoundPermission: false,
       );
 
-      final InitializationSettings settings = InitializationSettings(
+      const InitializationSettings settings = InitializationSettings(
         android: androidSettings,
         iOS: darwinSettings,
         macOS: darwinSettings,

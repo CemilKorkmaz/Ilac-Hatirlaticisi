@@ -30,7 +30,6 @@ class MedicationsScreen extends StatelessWidget {
             largeTitle: Text(l10n.t('myMeds')),
             trailing: CupertinoButton(
               padding: EdgeInsets.zero,
-              minSize: 0,
               onPressed: () => openMedicationForm(context),
               child: Icon(CupertinoIcons.add, size: 25, color: colors.accent),
             ),
