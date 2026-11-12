@@ -97,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                         title: l10n.t('use24Hour'),
                         trailing: CupertinoSwitch(
                           value: settings.use24Hour,
-                          activeColor: colors.green,
+                          activeTrackColor: colors.green,
                           onChanged: settings.setUse24Hour,
                         ),
                       ),

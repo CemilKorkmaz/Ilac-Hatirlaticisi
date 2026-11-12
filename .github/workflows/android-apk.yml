@@ -1,0 +1,117 @@
+name: Android APK
+
+# Telefona kurup denemek için imzalanmış (debug key ile) bir release APK üretir
+# ve "apk-latest" etiketli GitHub Release'e yükler.
+#
+# İndirme linki (her zaman en son derleme):
+#   https://github.com/<owner>/<repo>/releases/download/apk-latest/ilac-hatirlatici.apk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show versions
+        run: |
+          flutter --version
+          java -version
+
+      # android/ ve ios/ klasörleri depoda yok; oluşturur, bildirim izinlerini
+      # (manifest + desugaring) uygular ve pub get çalıştırır.
+      - name: Prepare platform folders
+        run: |
+          set -o pipefail
+          bash tool/setup.sh 2>&1 | tee /tmp/setup.txt
+
+      - name: Analyze
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee /tmp/analyze.txt
+
+      - name: Test
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee /tmp/test.txt
+
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee /tmp/build.txt
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/ilac-hatirlatici.apk
+          ls -lh dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilac-hatirlatici-apk
+          path: dist/ilac-hatirlatici.apk
+          if-no-files-found: error
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "### APK build failure — \`$GITHUB_SHA\`"
+            for f in /tmp/setup.txt /tmp/analyze.txt /tmp/test.txt /tmp/build.txt; do
+              if [ -f "$f" ]; then
+                echo
+                echo "#### $(basename "$f")"
+                echo '```'
+                tail -c 30000 "$f"
+                echo '```'
+              fi
+            done
+          } > /tmp/report.md
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -F body=@/tmp/report.md >/dev/null 2>&1 || true
+          if [ -f /tmp/analyze.txt ]; then
+            grep -E "error +[•]" /tmp/analyze.txt | head -10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: "İlaç Hatırlatıcı — test APK (son derleme)"
+          prerelease: true
+          make_latest: false
+          files: dist/ilac-hatirlatici.apk
+          body: |
+            Telefona kurmak için aşağıdaki **ilac-hatirlatici.apk** dosyasını indir.
+
+            * Derleme: `${{ github.sha }}`
+            * Dal: `${{ github.ref_name }}`
+            * Flutter: stable (Actions)
+
+            Kurulum: Android'de APK'yı aç → “bilinmeyen kaynaklara izin ver” →
+            kur. İlk açılışta bildirim iznini ver.

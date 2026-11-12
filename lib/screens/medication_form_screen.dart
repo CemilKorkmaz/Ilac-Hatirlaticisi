@@ -209,7 +209,6 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
         ),
         leading: CupertinoButton(
           padding: EdgeInsets.zero,
-          minSize: 0,
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: Text(
             l10n.t('cancel'),
@@ -218,7 +217,6 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
         ),
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
-          minSize: 0,
           onPressed: _saving ? null : _save,
           child: _saving
               ? const CupertinoActivityIndicator(radius: 8)
@@ -367,7 +365,7 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
                   ),
                   CupertinoSwitch(
                     value: _enabled,
-                    activeColor: colors.green,
+                    activeTrackColor: colors.green,
                     onChanged: (bool value) =>
                         setState(() => _enabled = value),
                   ),
@@ -457,7 +455,6 @@ class _FieldBlock extends StatelessWidget {
           maxLines: maxLines,
           minLines: 1,
           padding: const EdgeInsets.symmetric(vertical: 7),
-          border: null,
           cursorColor: colors.accent,
           style: AppText.body.copyWith(color: colors.label, fontSize: 16.5),
           placeholderStyle:
@@ -569,7 +566,6 @@ class _TimeRow extends StatelessWidget {
             const Spacer(),
             CupertinoButton(
               padding: EdgeInsets.zero,
-              minSize: 0,
               onPressed: onRemove,
               child: Padding(
                 padding: const EdgeInsets.all(8),

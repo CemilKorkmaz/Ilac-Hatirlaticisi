@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   analyze-and-test:
     name: Analyze & test
@@ -22,7 +25,43 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee /tmp/analyze.txt
 
       - name: Test
-        run: flutter test --reporter expanded
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee /tmp/test.txt
+
+      # Konsol logları indirilemediği için sonucu commit yorumu + anotasyon
+      # olarak yayınlıyoruz (ikisi de REST API'den okunabiliyor).
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "### CI failure — \`$GITHUB_SHA\`"
+            for f in /tmp/analyze.txt /tmp/test.txt; do
+              if [ -f "$f" ]; then
+                echo
+                echo "#### $(basename "$f")"
+                echo '```'
+                tail -c 30000 "$f"
+                echo '```'
+              fi
+            done
+          } > /tmp/report.md
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -F body=@/tmp/report.md >/dev/null 2>&1 || true
+          if [ -f /tmp/analyze.txt ]; then
+            grep -E "error +[•]" /tmp/analyze.txt | head -10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          if [ -f /tmp/test.txt ]; then
+            grep -E "^[0-9:]+ \\+[0-9]+.*-[0-9]+" /tmp/test.txt | head -5 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
