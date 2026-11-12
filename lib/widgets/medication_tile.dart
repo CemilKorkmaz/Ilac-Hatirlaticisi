@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 
 import '../core/app_theme.dart';
+import '../core/formatters.dart';
 import '../data/medication.dart';
 import '../l10n/app_strings.dart';
 import 'app_card.dart';
@@ -109,7 +110,7 @@ class MedicationTile extends StatelessWidget {
                 else
                   ...medication.minutes.map(
                     (int minute) => AppChip(
-                      label: formatMinute(
+                      label: formatMinuteOfDay(
                         minute,
                         use24Hour: use24Hour,
                         isTurkish: l10n.isTurkish,
@@ -137,23 +138,6 @@ class MedicationTile extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static String formatMinute(
-    int minute, {
-    required bool use24Hour,
-    required bool isTurkish,
-  }) {
-    final int hour = (minute ~/ 60) % 24;
-    final int min = minute % 60;
-    final String mm = min.toString().padLeft(2, '0');
-    if (use24Hour) {
-      return '${hour.toString().padLeft(2, '0')}:$mm';
-    }
-    final int hour12 = hour % 12 == 0 ? 12 : hour % 12;
-    final String suffix =
-        hour < 12 ? (isTurkish ? 'ÖÖ' : 'AM') : (isTurkish ? 'ÖS' : 'PM');
-    return '$hour12:$mm $suffix';
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 
@@ -15,8 +17,30 @@ import '../widgets/empty_state.dart';
 import '../widgets/progress_ring.dart';
 import 'medication_form_screen.dart';
 
-class TodayScreen extends StatelessWidget {
+class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
+
+  @override
+  State<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends State<TodayScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Refreshes the countdown / "now" badge while the screen is open.
+    _timer = Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,16 +87,16 @@ class TodayScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
+                      l10n.t(greetingKey(now)),
+                      style: AppText.title2.copyWith(color: colors.label),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
                       l10n.fullDate(now),
                       style: AppText.footnote.copyWith(
                         color: colors.secondaryLabel,
                         fontWeight: FontWeight.w500,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.t(greetingKey(now)),
-                      style: AppText.title1.copyWith(color: colors.label),
                     ),
                   ],
                 ),

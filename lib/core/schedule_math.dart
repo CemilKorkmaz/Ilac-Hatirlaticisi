@@ -1,7 +1,3 @@
-/// Pure date maths used to decide when the next reminder is due.
-/// Kept free of Flutter/plugin imports so it can be unit tested.
-library;
-
 /// Next moment (device local time) at [minuteOfDay] that is strictly after
 /// [now]. When [weekday] is given (1 = Monday … 7 = Sunday) only that weekday
 /// matches.

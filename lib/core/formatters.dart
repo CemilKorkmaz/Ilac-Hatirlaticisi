@@ -1,6 +1,3 @@
-/// Small, dependency-free formatting helpers.
-library;
-
 String formatMinuteOfDay(
   int minuteOfDay, {
   required bool use24Hour,

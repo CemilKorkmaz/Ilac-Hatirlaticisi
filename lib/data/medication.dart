@@ -46,8 +46,8 @@ class Medication {
     MedicationKind? kind,
     List<int>? minutes,
     Set<int>? weekdays,
-    Object? dosage = _sentinel,
-    Object? notes = _sentinel,
+    String? dosage,
+    String? notes,
     bool? enabled,
   }) {
     return Medication(
@@ -56,8 +56,8 @@ class Medication {
       kind: kind ?? this.kind,
       minutes: minutes ?? this.minutes,
       weekdays: weekdays ?? this.weekdays,
-      dosage: dosage == _sentinel ? this.dosage : dosage as String?,
-      notes: notes == _sentinel ? this.notes : notes as String?,
+      dosage: dosage ?? this.dosage,
+      notes: notes ?? this.notes,
       enabled: enabled ?? this.enabled,
       createdAt: createdAt,
     );
@@ -85,6 +85,10 @@ class Medication {
             const <dynamic>[])
         .map((dynamic e) => (e as num).toInt())
         .toSet();
+    final String? dosage =
+        json['dosage'] is String ? json['dosage'] as String : null;
+    final String? notes =
+        json['notes'] is String ? json['notes'] as String : null;
     return Medication(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: (json['name'] as String?) ?? '',
@@ -94,13 +98,11 @@ class Medication {
       ),
       minutes: minutes,
       weekdays: weekdays,
-      dosage: json['dosage'] as String?,
-      notes: json['notes'] as String?,
+      dosage: dosage,
+      notes: notes,
       enabled: (json['enabled'] as bool?) ?? true,
       createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
           DateTime.now(),
     );
   }
 }
-
-const Object _sentinel = Object();

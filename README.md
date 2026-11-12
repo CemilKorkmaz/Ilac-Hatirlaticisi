@@ -77,6 +77,17 @@ flutter analyze
 
 ---
 
+## 🎨 Uygulama ikonu
+
+`assets/icon/app_icon.png` (1024×1024) hazır. Launcher ikonlarını üretmek için:
+
+```bash
+flutter pub add --dev flutter_launcher_icons
+dart run flutter_launcher_icons   # flutter_launcher_icons.yaml kullanılır
+```
+
+---
+
 ## 🗂 Mimari
 
 ```
@@ -100,6 +111,9 @@ lib/
 ├── l10n/app_strings.dart         # TR/EN sözlük + LocalizationsDelegate
 ├── screens/                      # home_shell, today, medications, form, settings
 └── widgets/                      # kart, halka, rozet, takvim seçici, toast…
+
+assets/icon/app_icon.png           # uygulama ikonu (launcher için)
+preview/index.html                 # tarayıcıda çalışan tasarım önizlemesi
 ```
 
 **Durum yönetimi:** `provider` (ChangeNotifier). **Kalıcılık:** `shared_preferences`

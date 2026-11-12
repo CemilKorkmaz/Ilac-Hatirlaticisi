@@ -87,6 +87,13 @@ class MedicationController extends ChangeNotifier {
 
   int nextId() => _repository.takeNextId();
 
+  /// Re-reads nothing but re-emits state and re-arms the notifications.
+  /// Called when the app comes back to the foreground.
+  Future<void> refresh() async {
+    notifyListeners();
+    await rescheduleAll();
+  }
+
   Future<void> save(Medication medication) async {
     final int index =
         _medications.indexWhere((Medication m) => m.id == medication.id);
