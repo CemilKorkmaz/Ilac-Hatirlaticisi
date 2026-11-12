@@ -22,6 +22,10 @@ on:
     paths-ignore:
       - "**.md"
       - "preview/**"
+      - "docs/**"
+      - "store/**"
+      - "tool/screenshots/**"
+      - ".github/workflows/store-screenshots.yml"
 
 permissions:
   contents: write
