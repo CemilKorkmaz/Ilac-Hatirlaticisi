@@ -1,0 +1,35 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+
+# Generated platform scaffolding (re-create with: bash tool/setup.sh)
+android/
+ios/
+macos/
+linux/
+windows/
+web/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# macOS
+.DS_Store
+
+# Android / iOS build output
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ipa
+Pods/
