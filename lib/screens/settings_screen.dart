@@ -125,15 +125,6 @@ class SettingsScreen extends StatelessWidget {
                           context.read<NotificationService>(),
                         ),
                       ),
-                      _SettingsRow(
-                        icon: CupertinoIcons.arrow_clockwise,
-                        title: l10n.t('sendTestNotification'),
-                        onTap: () => _sendTestNotification(
-                          context,
-                          settings,
-                          context.read<NotificationService>(),
-                        ),
-                      ),
                       if (defaultTargetPlatform == TargetPlatform.android)
                         _SettingsRow(
                           icon: CupertinoIcons.alarm,
@@ -212,29 +203,6 @@ class SettingsScreen extends StatelessWidget {
       granted
           ? context.l10n.t('permissionGranted')
           : context.l10n.t('permissionDenied'),
-    );
-  }
-
-  Future<void> _sendTestNotification(
-    BuildContext context,
-    SettingsController settings,
-    NotificationService notifications,
-  ) async {
-    if (!settings.notificationsGranted) {
-      final bool granted = await notifications.requestPermissions();
-      await settings.setNotificationPermission(
-        requested: true,
-        granted: granted,
-      );
-    }
-    final AppLocalizations l10n = Strings.current;
-    final bool shown = await notifications.showTest(
-      ReminderText(l10n.t('testNotificationTitle'), l10n.testNotificationBody()),
-    );
-    if (!context.mounted) return;
-    showToast(
-      context,
-      shown ? context.l10n.t('testSent') : context.l10n.t('permissionDenied'),
     );
   }
 

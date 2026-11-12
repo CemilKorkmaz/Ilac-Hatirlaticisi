@@ -91,10 +91,6 @@ class AppLocalizations {
         : 'Time to take $name ($cleanDosage)';
   }
 
-  String testNotificationBody() => isTurkish
-      ? 'Bildirimler çalışıyor. Hatırlatmaların hazır!'
-      : 'Notifications are working. Your reminders are ready!';
-
   // ---------------------------------------------------------------------------
   // Calendars
   // ---------------------------------------------------------------------------
@@ -166,6 +162,21 @@ class Strings {
 }
 
 const Map<String, String> _tr = <String, String>{
+  'onboardingTitle': 'Hoş geldin 👋',
+  'onboardingBody':
+      'Hatırlatmaların tam zamanında gelsin diye iki izne ihtiyacımız var. Aşağıdaki izinleri şimdi verebilirsin.',
+  'onboardingNotificationsTitle': 'Bildirim izni',
+  'onboardingNotificationsBody':
+      'İlaç saatin geldiğinde kilit ekranında haber verebilmemiz için gerekli.',
+  'onboardingAlarmTitle': 'Alarm izni',
+  'onboardingAlarmBody':
+      'Android\'in hatırlatmayı pil tasarrufuna takılmadan tam saatinde vermesi için gerekli.',
+  'onboardingAllow': 'İzin ver',
+  'onboardingGranted': 'İzin verildi',
+  'onboardingStart': 'Başla',
+  'onboardingSkip': 'Şimdi değil',
+  'onboardingFooter':
+      'İzinleri daha sonra Ayarlar → Hatırlatmalar bölümünden de verebilirsin.',
   'appName': 'İlaç Hatırlatıcı',
   'tabToday': 'Bugün',
   'tabMeds': 'İlaçlar',
@@ -233,8 +244,6 @@ const Map<String, String> _tr = <String, String>{
   'notificationsDenied': 'İzin verilmedi',
   'notificationsUnknown': 'Henüz sorulmadı',
   'enableNotifications': 'Bildirim iznini iste',
-  'sendTestNotification': 'Test bildirimi gönder',
-  'testNotificationTitle': 'Test bildirimi',
   'notificationsDialogTitle': 'Bildirimlere izin ver',
   'notificationsDialogBody':
       'İlaç saatlerini kaçırmaman için hatırlatma gönderebilmemiz gerekiyor. İzin vermek ister misin?',
@@ -265,7 +274,6 @@ const Map<String, String> _tr = <String, String>{
   'deletedMedication': 'İlaç silindi',
   'permissionGranted': 'Bildirim izni verildi 🎉',
   'permissionDenied': 'Bildirim izni verilmedi',
-  'testSent': 'Test bildirimi birkaç saniye içinde görünecek.',
   'kindPill': 'Tablet / Hap',
   'kindSyrup': 'Şurup',
   'kindDrops': 'Damla',
@@ -275,6 +283,21 @@ const Map<String, String> _tr = <String, String>{
 };
 
 const Map<String, String> _en = <String, String>{
+  'onboardingTitle': 'Welcome 👋',
+  'onboardingBody':
+      'We need two permissions so your reminders always arrive on time. You can grant them right here.',
+  'onboardingNotificationsTitle': 'Allow notifications',
+  'onboardingNotificationsBody':
+      'So we can show a reminder on your lock screen when a dose is due.',
+  'onboardingAlarmTitle': 'Allow exact alarms',
+  'onboardingAlarmBody':
+      'Lets Android deliver your reminder exactly on time instead of delaying it to save battery.',
+  'onboardingAllow': 'Allow',
+  'onboardingGranted': 'Allowed',
+  'onboardingStart': 'Get started',
+  'onboardingSkip': 'Not now',
+  'onboardingFooter':
+      'You can also grant these later from Settings → Reminders.',
   'appName': 'Med Reminder',
   'tabToday': 'Today',
   'tabMeds': 'Meds',
@@ -342,8 +365,6 @@ const Map<String, String> _en = <String, String>{
   'notificationsDenied': 'Not allowed',
   'notificationsUnknown': 'Not requested yet',
   'enableNotifications': 'Request notification permission',
-  'sendTestNotification': 'Send a test notification',
-  'testNotificationTitle': 'Test notification',
   'notificationsDialogTitle': 'Allow notifications',
   'notificationsDialogBody':
       'We need permission to send reminders so you never miss a dose. Allow notifications?',
@@ -374,7 +395,6 @@ const Map<String, String> _en = <String, String>{
   'deletedMedication': 'Medication deleted',
   'permissionGranted': 'Notification permission granted 🎉',
   'permissionDenied': 'Notification permission denied',
-  'testSent': 'The test notification will appear in a few seconds.',
   'kindPill': 'Pill / Tablet',
   'kindSyrup': 'Syrup',
   'kindDrops': 'Drops',

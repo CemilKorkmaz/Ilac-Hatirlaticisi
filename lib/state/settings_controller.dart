@@ -16,12 +16,14 @@ class SettingsController extends ChangeNotifier with WidgetsBindingObserver {
   static const String _use24HourKey = 'settings_24h';
   static const String _notificationsRequestedKey = 'settings_notifications_requested';
   static const String _notificationsGrantedKey = 'settings_notifications_granted';
+  static const String _onboardingDoneKey = 'settings_onboarding_done';
 
   Locale? _locale;
   AppThemeMode _themeMode = AppThemeMode.system;
   bool _use24Hour = true;
   bool _notificationsRequested = false;
   bool _notificationsGranted = false;
+  bool _onboardingDone = false;
 
   /// Fired after the language changed (used to re-render notifications).
   VoidCallback? onLocaleChanged;
@@ -31,6 +33,9 @@ class SettingsController extends ChangeNotifier with WidgetsBindingObserver {
   bool get use24Hour => _use24Hour;
   bool get notificationsRequested => _notificationsRequested;
   bool get notificationsGranted => _notificationsGranted;
+
+  /// True once the first-run permission screen has been completed.
+  bool get onboardingDone => _onboardingDone;
 
   /// The locale that is actually displayed ("system" resolves to the phone
   /// language, falling back to Turkish).
@@ -73,6 +78,7 @@ class SettingsController extends ChangeNotifier with WidgetsBindingObserver {
         _repository.getBool(_notificationsRequestedKey) ?? false;
     _notificationsGranted =
         _repository.getBool(_notificationsGrantedKey) ?? false;
+    _onboardingDone = _repository.getBool(_onboardingDoneKey) ?? false;
 
     Strings.use(effectiveLocale);
     WidgetsBinding.instance.addObserver(this);
@@ -109,6 +115,13 @@ class SettingsController extends ChangeNotifier with WidgetsBindingObserver {
     _notificationsGranted = granted;
     await _repository.setBool(_notificationsRequestedKey, requested);
     await _repository.setBool(_notificationsGrantedKey, granted);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    if (_onboardingDone) return;
+    _onboardingDone = true;
+    await _repository.setBool(_onboardingDoneKey, true);
     notifyListeners();
   }
 
