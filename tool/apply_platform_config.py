@@ -27,6 +27,9 @@ SETTINGS_GRADLE = ROOT / "android/settings.gradle"
 
 DESUGAR_DEPENDENCY = "com.android.tools:desugar_jdk_libs:2.1.4"
 
+# Launcher'da görünen ad (flutter create proje adını yazar: ilac_hatirlaticisi)
+APP_LABEL = "İlaç Hatırlatıcı"
+
 PERMISSIONS = (
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.SCHEDULE_EXACT_ALARM",
@@ -60,7 +63,21 @@ def patch_manifest() -> None:
         if "<application" not in text:
             warnings.append("AndroidManifest.xml has no <application> tag, skipping")
             return
-        text = text.replace("<application", block + "\n    <application", 1)
+        injected, count = re.subn(
+            r"\n([ \t]*)<application",
+            lambda m: "\n" + block + "\n" + m.group(1) + "<application",
+            text,
+            count=1,
+        )
+        text = injected if count else text.replace("<application", block + "\n    <application", 1)
+
+    # Launcher adı: <application android:label="...">
+    text = re.sub(
+        r'(<application[^>]*?android:label=")[^"]*(")',
+        lambda m: m.group(1) + APP_LABEL + m.group(2),
+        text,
+        count=1,
+    )
 
     if "ScheduledNotificationReceiver" not in text:
         text = text.replace("    </application>", RECEIVERS + "    </application>", 1)
@@ -69,11 +86,11 @@ def patch_manifest() -> None:
 
     if text != original:
         MANIFEST.write_text(text, encoding="utf-8")
-        changes.append("AndroidManifest.xml: permissions + notification receivers")
+        changes.append("AndroidManifest.xml: permissions + receivers + app label")
 
 
 def _insert_after(pattern: str, text: str, snippet: str) -> str:
-    match = re.search(pattern, text)
+    match = re.search(pattern, text, re.MULTILINE)
     if not match:
         return text
     end = match.end()
@@ -128,6 +145,23 @@ def patch_gradle() -> None:
         changes.append(f"{path.name}: desugaring enabled")
 
 
+def patch_ios_display_name() -> None:
+    """iOS ana ekranda görünen ad (CFBundleDisplayName)."""
+    plist = ROOT / "ios/Runner/Info.plist"
+    if not plist.exists():
+        return
+    text = plist.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)",
+        lambda m: m.group(1) + APP_LABEL + m.group(2),
+        text,
+        count=1,
+    )
+    if updated != text:
+        plist.write_text(updated, encoding="utf-8")
+        changes.append("ios/Runner/Info.plist: CFBundleDisplayName")
+
+
 def check_agp() -> None:
     path = SETTINGS_GRADLE_KTS if SETTINGS_GRADLE_KTS.exists() else SETTINGS_GRADLE
     if not path.exists():
@@ -150,6 +184,7 @@ def main() -> int:
 
     patch_manifest()
     patch_gradle()
+    patch_ios_display_name()
     check_agp()
 
     if changes:

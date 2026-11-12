@@ -1,7 +1,7 @@
 name: ilac_hatirlaticisi
 description: "İlaç ve Vitamin Hatırlatıcısı / Medicine & Vitamin Reminder — iOS style, TR + EN, dark mode."
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   # flutter_timezone 5.x needs meta >= 1.16, which ships with Flutter 3.29.
