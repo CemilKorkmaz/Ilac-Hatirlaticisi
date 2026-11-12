@@ -54,20 +54,24 @@ SIGNING_MARKER = "release signing (tool/apply_platform_config.py)"
 
 # Appended to the end of app/build.gradle(.kts) so it overrides the template's
 # `signingConfig = debug` no matter how the template is laid out.
+# The .kts version parses key.properties by hand: `java.util.Properties` does
+# not resolve there because `java` is the Java plugin extension in the script.
 SIGNING_BLOCK_KTS = f"""
 // --- {SIGNING_MARKER} ---
 // android/key.properties varsa release derlemesi yükleme anahtarıyla imzalanır.
 val uploadKeyPropertiesFile = rootProject.file("key.properties")
 if (uploadKeyPropertiesFile.exists()) {{
-    val uploadKeyProperties = java.util.Properties()
-    uploadKeyPropertiesFile.inputStream().use {{ uploadKeyProperties.load(it) }}
+    val uploadKey: Map<String, String> = uploadKeyPropertiesFile.readLines()
+        .map {{ it.trim() }}
+        .filter {{ it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }}
+        .associate {{ it.substringBefore("=").trim() to it.substringAfter("=").trim() }}
     android {{
         signingConfigs {{
             create("upload") {{
-                storeFile = file(uploadKeyProperties.getProperty("storeFile"))
-                storePassword = uploadKeyProperties.getProperty("storePassword")
-                keyAlias = uploadKeyProperties.getProperty("keyAlias")
-                keyPassword = uploadKeyProperties.getProperty("keyPassword")
+                storeFile = file(uploadKey.getValue("storeFile"))
+                storePassword = uploadKey.getValue("storePassword")
+                keyAlias = uploadKey.getValue("keyAlias")
+                keyPassword = uploadKey.getValue("keyPassword")
             }}
         }}
         buildTypes {{
