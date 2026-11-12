@@ -301,9 +301,15 @@ class _PhoneChrome extends StatelessWidget {
   }
 }
 
-/// Tests render text as boxes unless real fonts are registered. Icon fonts
-/// come from the asset bundle; the text font is Roboto (what the app shows on
-/// Android) from the Flutter SDK cache.
+/// Tests render text as boxes unless real fonts are registered.
+///
+/// * Icon fonts come from the asset bundle.
+/// * The app does not name a font family, so on a phone it uses the system
+///   font. Here the engine asks for its built-in default families instead
+///   (the first one is "Ubuntu" on Linux); Roboto, the Android system font,
+///   is registered under that name from the Flutter SDK cache.
+/// * Font fallback is switched off in tests, so emoji are served by
+///   registering the emoji font under the next default family names.
 Future<void> _loadFonts() async {
   final List<dynamic> manifest =
       json.decode(await rootBundle.loadString('FontManifest.json'))
@@ -319,14 +325,21 @@ Future<void> _loadFonts() async {
   }
 
   final Directory fontDir = _robotoDirectory();
-  const List<String> files = <String>[
-    'Roboto-Light.ttf',
-    'Roboto-Regular.ttf',
-    'Roboto-Medium.ttf',
-    'Roboto-Bold.ttf',
+  final List<File> roboto = <File>[
+    for (final String name in const <String>[
+      'Roboto-Light.ttf',
+      'Roboto-Regular.ttf',
+      'Roboto-Medium.ttf',
+      'Roboto-Bold.ttf',
+    ])
+      File('${fontDir.path}/$name'),
   ];
-  const List<String> families = <String>[
+  const List<String> textFamilies = <String>[
     'Roboto',
+    'Ubuntu',
+    'sans-serif',
+    'FlutterTest',
+    'Ahem',
     'CupertinoSystemText',
     'CupertinoSystemDisplay',
     '.SF Pro Text',
@@ -334,18 +347,39 @@ Future<void> _loadFonts() async {
     '.SF UI Text',
     '.SF UI Display',
   ];
-  for (final String family in families) {
-    final FontLoader loader = FontLoader(family);
-    for (final String name in files) {
-      final File file = File('${fontDir.path}/$name');
-      loader.addFont(
-        Future<ByteData>.value(
-          ByteData.sublistView(file.readAsBytesSync()),
-        ),
-      );
-    }
-    await loader.load();
+  for (final String family in textFamilies) {
+    await _register(family, roboto);
   }
+
+  final File emoji = File(
+    Platform.environment['SCREENSHOT_EMOJI_FONT'] ??
+        '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf',
+  );
+  if (emoji.existsSync()) {
+    const List<String> fallbackFamilies = <String>[
+      'Adwaita Sans',
+      'Cantarell',
+      'DejaVu Sans',
+      'Liberation Sans',
+      'Arial',
+    ];
+    for (final String family in fallbackFamilies) {
+      await _register(family, <File>[emoji]);
+    }
+  } else {
+    // ignore: avoid_print
+    print('Emoji font not found at ${emoji.path}; emoji will be boxes.');
+  }
+}
+
+Future<void> _register(String family, List<File> files) async {
+  final FontLoader loader = FontLoader(family);
+  for (final File file in files) {
+    loader.addFont(
+      Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+    );
+  }
+  await loader.load();
 }
 
 Directory _robotoDirectory() {
