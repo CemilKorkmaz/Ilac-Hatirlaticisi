@@ -60,13 +60,23 @@ jobs:
       - name: Commit raw screenshots
         if: github.ref_type == 'branch'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add store/play/screenshots/raw
-          if git diff --cached --quiet; then
-            echo "Değişiklik yok."
-          else
-            git commit -m "chore(store): refresh raw app screenshots [skip ci]"
-            git pull --rebase origin "$GITHUB_REF_NAME"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          fi
+          set -o pipefail
+          {
+            set -ex
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git status --short
+            git add store/play/screenshots/raw
+            if git diff --cached --quiet; then
+              echo "Değişiklik yok."
+            else
+              git commit -m "chore(store): refresh raw app screenshots [skip ci]"
+              git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || {
+                git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+                git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+              }
+            fi
+          } 2>&1 | tee /tmp/commit.txt || {
+            echo "::error title=Commit::$(tail -n 8 /tmp/commit.txt | tr '\n' ' ' | cut -c1-900)"
+            exit 1
+          }
