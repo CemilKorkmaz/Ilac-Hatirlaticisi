@@ -33,3 +33,8 @@ web/
 *.aab
 *.ipa
 Pods/
+
+# Play Store yükleme anahtarı (asla depoya ekleme)
+.signing/
+key.properties
+*.p12

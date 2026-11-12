@@ -1,0 +1,82 @@
+name: Store screenshots
+
+# Play Store ekran görüntüleri için uygulamanın gerçek ekranlarını çizer
+# (tool/screenshots/store_screenshots_test.dart) ve ham PNG'leri
+# store/play/screenshots/raw/ klasörüne commit eder.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - "tool/screenshots/**"
+      - ".github/workflows/store-screenshots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    name: Render app screens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Uygulama ilaç türlerini emoji ile gösteriyor; testte çizilebilmesi için.
+      - name: Install emoji font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-color-emoji
+          ls -l /usr/share/fonts/truetype/noto/NotoColorEmoji.ttf
+
+      # Ekranlar "şimdi"ye göre çizilir (selamlama, sıradaki doz). Saat dilimini
+      # kaydırarak görüntülerin hep sabah 10 civarında alınmasını sağlar.
+      - name: Render screens
+        run: |
+          set -o pipefail
+          hour=$(date -u +%-H)
+          export TZ="SHOT$((hour - 10))"
+          echo "::notice title=Screenshots::TZ=$TZ, yerel saat $(date +%H:%M)"
+          rm -rf store/play/screenshots/raw
+          flutter test tool/screenshots/store_screenshots_test.dart --reporter expanded 2>&1 | tee /tmp/shots.txt
+          ls -l store/play/screenshots/raw
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo "### Store screenshots failure — \`$GITHUB_SHA\`"
+            echo
+            echo '```'
+            tail -c 30000 /tmp/shots.txt
+            echo '```'
+          } > /tmp/report.md
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -F body=@/tmp/report.md >/dev/null 2>&1 || true
+
+      - name: Commit raw screenshots
+        if: github.ref_type == 'branch'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/play/screenshots/raw
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok."
+          else
+            git commit -m "chore(store): refresh raw app screenshots [skip ci]"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" || {
+              git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+              git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+            }
+          fi
