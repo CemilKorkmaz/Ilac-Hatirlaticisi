@@ -5,6 +5,15 @@ name: Android APK
 #
 # İndirme linki (her zaman en son derleme):
 #   https://github.com/<owner>/<repo>/releases/download/apk-latest/ilac-hatirlatici.apk
+#
+# Ayrıca Google Play için App Bundle (.aab) üretir. Depoda PLAY_UPLOAD_KEY
+# secret'ı tanımlıysa bundle o yükleme anahtarıyla imzalanır ve "aab-latest"
+# release'ine yüklenir:
+#   https://github.com/<owner>/<repo>/releases/download/aab-latest/ilac-hatirlatici.aab
+# Secret yoksa yalnızca geçici bir test anahtarıyla derleme denenir, yayımlanmaz.
+#
+# PLAY_UPLOAD_KEY biçimi (tek satır):  <keystore parolası>:<base64 PKCS12 keystore>
+# Keystore içindeki anahtarın takma adı (alias) "upload" olmalıdır.
 
 on:
   workflow_dispatch:
@@ -76,6 +85,90 @@ jobs:
           path: dist/ilac-hatirlatici.apk
           if-no-files-found: error
 
+      # ---- Google Play: imzalı App Bundle (.aab) -------------------------
+      # APK yukarıda debug anahtarıyla derlendi; key.properties bundan sonra
+      # yazıldığı için yalnızca bundle yükleme anahtarıyla imzalanır.
+      - name: Prepare upload key
+        id: upload_key
+        env:
+          PLAY_UPLOAD_KEY: ${{ secrets.PLAY_UPLOAD_KEY }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/upload-keystore.p12"
+          if [ -n "${PLAY_UPLOAD_KEY:-}" ]; then
+            secret="$(printf '%s' "$PLAY_UPLOAD_KEY" | tr -d '[:space:]')"
+            password="${secret%%:*}"
+            echo "::add-mask::$password"
+            if [ "$password" = "$secret" ] || ! printf '%s' "${secret#*:}" | base64 -d > "$keystore"; then
+              echo "::error::PLAY_UPLOAD_KEY biçimi hatalı. Beklenen: <parola>:<base64 keystore> (tek satır)."
+              exit 1
+            fi
+            echo "real=true" >> "$GITHUB_OUTPUT"
+          else
+            password="$(openssl rand -hex 16)"
+            openssl req -x509 -newkey rsa:2048 -sha256 -days 30 -nodes \
+              -keyout "$RUNNER_TEMP/test-key.pem" -out "$RUNNER_TEMP/test-cert.pem" \
+              -subj "/CN=CI test key" 2>/dev/null
+            openssl pkcs12 -export -inkey "$RUNNER_TEMP/test-key.pem" \
+              -in "$RUNNER_TEMP/test-cert.pem" -name upload \
+              -out "$keystore" -passout "pass:$password"
+            echo "real=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=App Bundle::PLAY_UPLOAD_KEY secret'ı tanımlı değil. Bundle geçici bir test anahtarıyla derlendi ve yayımlanmadı."
+          fi
+          if ! details="$(keytool -list -v -keystore "$keystore" -storepass "$password" -alias upload 2>&1)"; then
+            echo "::error::Keystore açılamadı (parola yanlış ya da 'upload' takma adı yok)."
+            exit 1
+          fi
+          fingerprint="$(printf '%s\n' "$details" | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' || true)"
+          if [ -z "$fingerprint" ]; then
+            echo "::error::Keystore sertifikasının parmak izi okunamadı."
+            exit 1
+          fi
+          echo "sha256=$fingerprint" >> "$GITHUB_OUTPUT"
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$password"
+            echo "keyAlias=upload"
+            echo "keyPassword=$password"
+          } > android/key.properties
+
+      - name: Build release App Bundle
+        run: |
+          set -o pipefail
+          flutter build appbundle --release 2>&1 | tee /tmp/aab.txt
+
+      - name: Verify App Bundle
+        env:
+          EXPECTED_SHA256: ${{ steps.upload_key.outputs.sha256 }}
+          REAL_KEY: ${{ steps.upload_key.outputs.real }}
+        run: |
+          set -euo pipefail
+          rm -f android/key.properties
+          cp build/app/outputs/bundle/release/app-release.aab dist/ilac-hatirlatici.aab
+          ls -lh dist
+          signer="$(keytool -printcert -jarfile dist/ilac-hatirlatici.aab 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' || true)"
+          if [ -z "$signer" ] || [ "$signer" != "$EXPECTED_SHA256" ]; then
+            echo "::error::App Bundle beklenen anahtarla imzalanmamış (bulunan: ${signer:-yok})."
+            exit 1
+          fi
+          # Sürüm bilgisi APK ile aynı Gradle ayarından gelir.
+          aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
+          info=""
+          if [ -n "$aapt2" ]; then
+            info="$("$aapt2" dump badging dist/ilac-hatirlatici.apk 2>/dev/null \
+              | grep -E "^(package:|sdkVersion:|targetSdkVersion:)" \
+              | sed -E "s/ (platformBuild|compileSdk)[A-Za-z]*='[^']*'//g" | tr '\n' ' ' || true)"
+          fi
+          echo "::notice title=App Bundle::real_key=$REAL_KEY | $info| imza SHA-256: $signer"
+
+      - name: Upload App Bundle artifact
+        if: steps.upload_key.outputs.real == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilac-hatirlatici-aab
+          path: dist/ilac-hatirlatici.aab
+          if-no-files-found: error
+
       - name: Report failure
         if: failure()
         env:
@@ -84,7 +177,7 @@ jobs:
           set +e
           {
             echo "### APK build failure — \`$GITHUB_SHA\`"
-            for f in /tmp/setup.txt /tmp/analyze.txt /tmp/test.txt /tmp/build.txt; do
+            for f in /tmp/setup.txt /tmp/analyze.txt /tmp/test.txt /tmp/build.txt /tmp/aab.txt; do
               if [ -f "$f" ]; then
                 echo
                 echo "#### $(basename "$f")"
@@ -118,3 +211,20 @@ jobs:
 
             Kurulum: Android'de APK'yı aç → “bilinmeyen kaynaklara izin ver” →
             kur. İlk açılışta bildirim iznini ver.
+
+      - name: Publish App Bundle to GitHub Releases
+        if: steps.upload_key.outputs.real == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aab-latest
+          name: "İlaç Hatırlatıcı — Google Play App Bundle (son derleme)"
+          prerelease: true
+          make_latest: false
+          files: dist/ilac-hatirlatici.aab
+          body: |
+            Google Play Console'a yüklenecek **ilac-hatirlatici.aab** dosyası
+            (yükleme anahtarıyla imzalı).
+
+            * Derleme: `${{ github.sha }}`
+            * Dal: `${{ github.ref_name }}`
+            * İmza SHA-256: `${{ steps.upload_key.outputs.sha256 }}`

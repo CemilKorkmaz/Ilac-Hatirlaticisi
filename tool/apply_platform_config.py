@@ -8,6 +8,10 @@ notifications additionally need:
   * two receivers so the plugin can show/reschedule notifications,
   * Java 8+ API desugaring in app/build.gradle(.kts).
 
+It also wires up release signing: when `android/key.properties` exists the
+release build is signed with that upload key (needed for Google Play);
+without the file the build keeps using Flutter's debug key.
+
 The script is idempotent: running it twice changes nothing.
 Usage:  python3 tool/apply_platform_config.py
 """
@@ -44,6 +48,60 @@ RECEIVERS = """        <receiver android:exported="false" android:name="com.dext
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+"""
+
+SIGNING_MARKER = "release signing (tool/apply_platform_config.py)"
+
+# Appended to the end of app/build.gradle(.kts) so it overrides the template's
+# `signingConfig = debug` no matter how the template is laid out.
+SIGNING_BLOCK_KTS = f"""
+// --- {SIGNING_MARKER} ---
+// android/key.properties varsa release derlemesi yükleme anahtarıyla imzalanır.
+val uploadKeyPropertiesFile = rootProject.file("key.properties")
+if (uploadKeyPropertiesFile.exists()) {{
+    val uploadKeyProperties = java.util.Properties()
+    uploadKeyPropertiesFile.inputStream().use {{ uploadKeyProperties.load(it) }}
+    android {{
+        signingConfigs {{
+            create("upload") {{
+                storeFile = file(uploadKeyProperties.getProperty("storeFile"))
+                storePassword = uploadKeyProperties.getProperty("storePassword")
+                keyAlias = uploadKeyProperties.getProperty("keyAlias")
+                keyPassword = uploadKeyProperties.getProperty("keyPassword")
+            }}
+        }}
+        buildTypes {{
+            getByName("release") {{
+                signingConfig = signingConfigs.getByName("upload")
+            }}
+        }}
+    }}
+}}
+"""
+
+SIGNING_BLOCK_GROOVY = f"""
+// --- {SIGNING_MARKER} ---
+// android/key.properties varsa release derlemesi yükleme anahtarıyla imzalanır.
+def uploadKeyPropertiesFile = rootProject.file("key.properties")
+if (uploadKeyPropertiesFile.exists()) {{
+    def uploadKeyProperties = new Properties()
+    uploadKeyPropertiesFile.withInputStream {{ uploadKeyProperties.load(it) }}
+    android {{
+        signingConfigs {{
+            upload {{
+                storeFile file(uploadKeyProperties['storeFile'])
+                storePassword uploadKeyProperties['storePassword']
+                keyAlias uploadKeyProperties['keyAlias']
+                keyPassword uploadKeyProperties['keyPassword']
+            }}
+        }}
+        buildTypes {{
+            release {{
+                signingConfig signingConfigs.upload
+            }}
+        }}
+    }}
+}}
 """
 
 changes: list[str] = []
@@ -145,6 +203,19 @@ def patch_gradle() -> None:
         changes.append(f"{path.name}: desugaring enabled")
 
 
+def patch_release_signing() -> None:
+    """Release imzası: android/key.properties varsa onu kullan."""
+    path = BUILD_GRADLE_KTS if BUILD_GRADLE_KTS.exists() else BUILD_GRADLE
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    if SIGNING_MARKER in text:
+        return
+    block = SIGNING_BLOCK_KTS if path.suffix == ".kts" else SIGNING_BLOCK_GROOVY
+    path.write_text(text.rstrip() + "\n" + block, encoding="utf-8")
+    changes.append(f"{path.name}: release signing via key.properties")
+
+
 def patch_ios_display_name() -> None:
     """iOS ana ekranda görünen ad (CFBundleDisplayName)."""
     plist = ROOT / "ios/Runner/Info.plist"
@@ -184,6 +255,7 @@ def main() -> int:
 
     patch_manifest()
     patch_gradle()
+    patch_release_signing()
     patch_ios_display_name()
     check_agp()
 
