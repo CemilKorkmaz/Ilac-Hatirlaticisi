@@ -56,7 +56,7 @@ flutter analyze
 
 ### Gereksinimler
 
-* Flutter **3.22+** (Dart 3.4+), kararlı sürüm
+* Flutter **3.29+** (Dart 3.7+), kararlı sürüm (`flutter_timezone` 5.x, `meta` 1.16 ister)
 * Android: `compileSdk` **35+**, Android Gradle Plugin **8.6+** (script kontrol eder)
 * iOS: Xcode 15+, CocoaPods (`cd ios && pod install`)
 
