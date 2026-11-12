@@ -3,10 +3,14 @@
 //   flutter test tool/screenshots/store_screenshots_test.dart
 //
 // This file lives outside test/ on purpose: it is not part of the normal test
-// suite. It starts the app exactly like lib/main.dart does (same widgets, same
-// controllers), fills it with sample data and saves what is on screen to
-// store/play/screenshots/raw/. The "Store screenshots" GitHub workflow runs it
-// and tool/screenshots/compose.py turns the raw files into the final images.
+// suite. It wires the app up like lib/main.dart and lib/app.dart do (same
+// screens, same controllers, same theme), fills it with sample data and saves
+// what is on screen to store/play/screenshots/raw/. The "Store screenshots"
+// GitHub workflow runs it.
+//
+// The only difference from the real app is the font: the app uses the system
+// font, which does not exist in the test environment, so the theme here names
+// Roboto (the Android system font) and an emoji font explicitly.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -16,12 +20,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ilac_hatirlaticisi/app.dart';
+import 'package:ilac_hatirlaticisi/core/app_theme.dart';
 import 'package:ilac_hatirlaticisi/data/dose_log.dart';
 import 'package:ilac_hatirlaticisi/data/medication.dart';
 import 'package:ilac_hatirlaticisi/data/repositories.dart';
+import 'package:ilac_hatirlaticisi/l10n/app_strings.dart';
 import 'package:ilac_hatirlaticisi/notifications/notification_service.dart';
+import 'package:ilac_hatirlaticisi/screens/home_shell.dart';
 import 'package:ilac_hatirlaticisi/state/medication_controller.dart';
 import 'package:ilac_hatirlaticisi/state/settings_controller.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +42,9 @@ const double _statusBarHeight = 28;
 const double _gestureBarHeight = 16;
 
 const String _outDir = 'store/play/screenshots/raw';
+
+const String _textFont = 'Roboto';
+const String _emojiFont = 'ScreenshotEmoji';
 
 final GlobalKey _shotKey = GlobalKey();
 
@@ -215,9 +225,55 @@ Future<_SampleApp> _buildApp({required String lang, required bool dark}) async {
       ChangeNotifierProvider<MedicationController>.value(value: controller),
       Provider<NotificationService>.value(value: notifications),
     ],
-    child: const IlacApp(),
+    child: const _ScreenshotApp(),
   );
   return _SampleApp(widget, settings);
+}
+
+/// Mirrors `IlacApp` (lib/app.dart); only the font families are added.
+class _ScreenshotApp extends StatelessWidget {
+  const _ScreenshotApp();
+
+  @override
+  Widget build(BuildContext context) {
+    final SettingsController settings = context.watch<SettingsController>();
+    final Locale locale = settings.effectiveLocale;
+    Strings.use(locale);
+
+    return CupertinoApp(
+      debugShowCheckedModeBanner: false,
+      theme: _withFonts(AppTheme.build(settings.brightness)),
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      home: const HomeShell(),
+    );
+  }
+}
+
+CupertinoThemeData _withFonts(CupertinoThemeData theme) {
+  TextStyle font(TextStyle style) => style.copyWith(
+        fontFamily: _textFont,
+        fontFamilyFallback: const <String>[_emojiFont],
+      );
+  final CupertinoTextThemeData text = theme.textTheme;
+  return theme.copyWith(
+    textTheme: CupertinoTextThemeData(
+      textStyle: font(text.textStyle),
+      actionTextStyle: font(text.actionTextStyle),
+      tabLabelTextStyle: font(text.tabLabelTextStyle),
+      navTitleTextStyle: font(text.navTitleTextStyle),
+      navLargeTitleTextStyle: font(text.navLargeTitleTextStyle),
+      navActionTextStyle: font(text.navActionTextStyle),
+      pickerTextStyle: font(text.pickerTextStyle),
+      dateTimePickerTextStyle: font(text.dateTimePickerTextStyle),
+    ),
+  );
 }
 
 /// The app plus a drawn status bar and gesture bar, as on a real phone.
@@ -257,7 +313,7 @@ class _PhoneChrome extends StatelessWidget {
                       Text(
                         clock,
                         style: TextStyle(
-                          fontFamily: 'Roboto',
+                          fontFamily: _textFont,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: foreground,
@@ -301,15 +357,9 @@ class _PhoneChrome extends StatelessWidget {
   }
 }
 
-/// Tests render text as boxes unless real fonts are registered.
-///
-/// * Icon fonts come from the asset bundle.
-/// * The app does not name a font family, so on a phone it uses the system
-///   font. Here the engine asks for its built-in default families instead
-///   (the first one is "Ubuntu" on Linux); Roboto, the Android system font,
-///   is registered under that name from the Flutter SDK cache.
-/// * Font fallback is switched off in tests, so emoji are served by
-///   registering the emoji font under the next default family names.
+/// Tests render text as boxes unless real fonts are registered: icon fonts
+/// come from the asset bundle, Roboto from the Flutter SDK cache and the emoji
+/// font (used for the medicine type badges) from the system.
 Future<void> _loadFonts() async {
   final List<dynamic> manifest =
       json.decode(await rootBundle.loadString('FontManifest.json'))
@@ -325,7 +375,7 @@ Future<void> _loadFonts() async {
   }
 
   final Directory fontDir = _robotoDirectory();
-  final List<File> roboto = <File>[
+  await _register(_textFont, <File>[
     for (final String name in const <String>[
       'Roboto-Light.ttf',
       'Roboto-Regular.ttf',
@@ -333,43 +383,16 @@ Future<void> _loadFonts() async {
       'Roboto-Bold.ttf',
     ])
       File('${fontDir.path}/$name'),
-  ];
-  const List<String> textFamilies = <String>[
-    'Roboto',
-    'Ubuntu',
-    'sans-serif',
-    'FlutterTest',
-    'Ahem',
-    'CupertinoSystemText',
-    'CupertinoSystemDisplay',
-    '.SF Pro Text',
-    '.SF Pro Display',
-    '.SF UI Text',
-    '.SF UI Display',
-  ];
-  for (final String family in textFamilies) {
-    await _register(family, roboto);
-  }
+  ]);
 
   final File emoji = File(
     Platform.environment['SCREENSHOT_EMOJI_FONT'] ??
         '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf',
   );
-  if (emoji.existsSync()) {
-    const List<String> fallbackFamilies = <String>[
-      'Adwaita Sans',
-      'Cantarell',
-      'DejaVu Sans',
-      'Liberation Sans',
-      'Arial',
-    ];
-    for (final String family in fallbackFamilies) {
-      await _register(family, <File>[emoji]);
-    }
-  } else {
-    // ignore: avoid_print
-    print('Emoji font not found at ${emoji.path}; emoji will be boxes.');
+  if (!emoji.existsSync()) {
+    throw StateError('Emoji font not found: ${emoji.path}');
   }
+  await _register(_emojiFont, <File>[emoji]);
 }
 
 Future<void> _register(String family, List<File> files) async {
