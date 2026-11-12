@@ -13,6 +13,7 @@ ilaç & vitamin hatırlatıcısı. Tek bir kod tabanı ile **Android** ve **iOS*
 
 | | |
 |---|---|
+| 📲 **İzin ekranı** | İlk açılışta bildirim ve alarm izinleri tek ekranda istenir |
 | 💊 **İlaç / vitamin ekleme** | İsim, doz (örn. “1 tablet”), tür (hap, şurup, damla, iğne, vitamin…), not |
 | ⏰ **Saat belirleme** | Bir ilaca birden fazla saat ekleyebilirsin (örn. 08:00 ve 20:00) |
 | 🔁 **Kullanım sıklığı** | **Her gün** veya **belirli günler** (Pzt…Paz) |
@@ -102,11 +103,20 @@ flutter analyze
 
 ## 🎨 Uygulama ikonu
 
-`assets/icon/app_icon.png` (1024×1024) hazır. Launcher ikonlarını üretmek için:
+Simge dosyaları:
+
+| Dosya | Kullanım |
+|---|---|
+| `assets/icon/app_icon.png` | iOS + eski Android sürümleri (1024×1024, opak) |
+| `assets/icon/app_icon_foreground.png` | Android 8+ adaptive icon ön katmanı (şeffaf) |
+| `assets/icon/app_icon_small.png` | Uygulama içi tanıtım ekranı (256×256) |
+
+Launcher ikonları `tool/setup.sh` sırasında otomatik üretilir
+(`flutter_launcher_icons` dev bağımlılığı + `flutter_launcher_icons.yaml`).
+Elle çalıştırmak için:
 
 ```bash
-flutter pub add --dev flutter_launcher_icons
-dart run flutter_launcher_icons   # flutter_launcher_icons.yaml kullanılır
+dart run flutter_launcher_icons
 ```
 
 ---

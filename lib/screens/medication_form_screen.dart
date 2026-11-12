@@ -202,6 +202,12 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
     final AppColors colors = AppColors.of(context);
     final SettingsController settings = context.watch<SettingsController>();
 
+    // Extra room under the last card: the notes field used to sit half hidden
+    // at the bottom of the screen, and the keyboard would cover it entirely.
+    final MediaQueryData media = MediaQuery.of(context);
+    final double listBottomPadding =
+        64 + media.viewInsets.bottom + media.viewPadding.bottom;
+
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         middle: Text(
@@ -232,7 +238,8 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 48),
+          padding: EdgeInsets.fromLTRB(16, 18, 16, listBottomPadding),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: <Widget>[
             SectionHeader(l10n.t('typeLabel')),
             _KindSelector(
@@ -379,7 +386,8 @@ class _MedicationFormScreenState extends State<MedicationFormScreen> {
                 label: l10n.t('notesLabel'),
                 controller: _notesController,
                 placeholder: l10n.t('notesPlaceholder'),
-                maxLines: 3,
+                maxLines: 4,
+                minLines: 2,
               ),
             ),
             if (_isEditing) ...<Widget>[
@@ -425,6 +433,7 @@ class _FieldBlock extends StatelessWidget {
     required this.placeholder,
     this.autofocus = false,
     this.maxLines = 1,
+    this.minLines = 1,
     this.onChanged,
   });
 
@@ -433,6 +442,7 @@ class _FieldBlock extends StatelessWidget {
   final String placeholder;
   final bool autofocus;
   final int maxLines;
+  final int minLines;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -453,7 +463,7 @@ class _FieldBlock extends StatelessWidget {
           placeholder: placeholder,
           autofocus: autofocus,
           maxLines: maxLines,
-          minLines: 1,
+          minLines: minLines,
           padding: const EdgeInsets.symmetric(vertical: 7),
           cursorColor: colors.accent,
           style: AppText.body.copyWith(color: colors.label, fontSize: 16.5),

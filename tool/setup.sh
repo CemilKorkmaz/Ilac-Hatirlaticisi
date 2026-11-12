@@ -46,6 +46,11 @@ python3 tool/apply_platform_config.py
 echo "ℹ️  Paketler indiriliyor…"
 flutter pub get
 
+if [ -f assets/icon/app_icon.png ]; then
+  echo "ℹ️  Uygulama simgesi üretiliyor…"
+  dart run flutter_launcher_icons
+fi
+
 cat <<'DONE'
 
 ✅ Hazır!

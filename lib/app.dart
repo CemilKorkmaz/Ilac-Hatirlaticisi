@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/app_theme.dart';
 import 'l10n/app_strings.dart';
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/settings_controller.dart';
 
 class IlacApp extends StatelessWidget {
@@ -41,7 +42,9 @@ class IlacApp extends StatelessWidget {
         }
         return const Locale('tr');
       },
-      home: const HomeShell(),
+      home: settings.onboardingDone
+          ? const HomeShell()
+          : const OnboardingScreen(),
     );
   }
 }

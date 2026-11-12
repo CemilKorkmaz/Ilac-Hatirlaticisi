@@ -255,16 +255,4 @@ class NotificationService {
       debugPrint('NotificationService.zonedSchedule failed: $error');
     }
   }
-
-  /// Immediately shows a notification (used by the settings "test" button).
-  Future<bool> showTest(ReminderText text) async {
-    if (!_initialized) return false;
-    try {
-      await _plugin.show(999999, text.title, text.body, _details);
-      return true;
-    } catch (error) {
-      debugPrint('NotificationService.showTest failed: $error');
-      return false;
-    }
-  }
 }
