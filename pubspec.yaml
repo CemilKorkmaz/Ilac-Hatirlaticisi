@@ -1,0 +1,35 @@
+name: ilac_hatirlaticisi
+description: "İlaç ve Vitamin Hatırlatıcısı / Medicine & Vitamin Reminder — iOS style, TR + EN, dark mode."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # iOS-style icon set (CupertinoIcons)
+  cupertino_icons: ^1.0.8
+
+  # Local notifications (daily / weekly reminders)
+  flutter_local_notifications: ^19.0.0
+  # Device time zone, so "08:00" means 08:00 on the phone
+  flutter_timezone: ^5.0.0
+  timezone: ^0.10.0
+
+  # Simple state management + persistence
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
