@@ -28,6 +28,26 @@ test bildirimi gönderebilirsin.
 
 ---
 
+## 📲 APK indir (telefonda dene)
+
+Her kod değişikliğinde GitHub Actions bir **release APK** üretir ve
+`apk-latest` etiketli release'e yükler (imza: Flutter'ın varsayılan debug
+anahtarı — Play Store'a yüklemek için kendi keystore'unu oluştur).
+
+* Release sayfası: <https://github.com/CemilKorkmaz/Ilac-Hatirlaticisi/releases/tag/apk-latest>
+* Doğrudan dosya: `.../releases/download/apk-latest/ilac-hatirlatici.apk`
+
+> Depo **private** olduğu için indirirken GitHub hesabınla giriş yapmış olman gerekir.
+
+Kurulum (Android):
+
+1. APK'yı telefona indir.
+2. Dosyayı aç → “bilinmeyen kaynaklara izin ver” uyarısını onayla.
+3. Play Protect “bilinmeyen geliştirici” uyarısı verebilir (kendi derlemen olduğu için normaldir) → **Yine de kur**.
+4. İlk açılışta bildirim iznini ver, bir ilaç ekle ve saati 2–3 dakika sonrasına kur; bildirim gelecek.
+
+---
+
 ## 🚀 Hızlı başlangıç
 
 ```bash
