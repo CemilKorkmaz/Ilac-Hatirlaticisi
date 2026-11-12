@@ -1,0 +1,84 @@
+name: Android APK
+
+# Telefona kurup denemek için imzalanmış (debug key ile) bir release APK üretir
+# ve "apk-latest" etiketli GitHub Release'e yükler.
+#
+# İndirme linki (her zaman en son derleme):
+#   https://github.com/<owner>/<repo>/releases/download/apk-latest/ilac-hatirlatici.apk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show versions
+        run: |
+          flutter --version
+          java -version
+
+      # android/ ve ios/ klasörleri depoda yok; oluşturur, bildirim izinlerini
+      # (manifest + desugaring) uygular ve pub get çalıştırır.
+      - name: Prepare platform folders
+        run: bash tool/setup.sh
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test --reporter expanded
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/ilac-hatirlatici.apk
+          ls -lh dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilac-hatirlatici-apk
+          path: dist/ilac-hatirlatici.apk
+          if-no-files-found: error
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: "İlaç Hatırlatıcı — test APK (son derleme)"
+          prerelease: true
+          make_latest: false
+          files: dist/ilac-hatirlatici.apk
+          body: |
+            Telefona kurmak için aşağıdaki **ilac-hatirlatici.apk** dosyasını indir.
+
+            * Derleme: `${{ github.sha }}`
+            * Dal: `${{ github.ref_name }}`
+            * Flutter: stable (Actions)
+
+            Kurulum: Android'de APK'yı aç → “bilinmeyen kaynaklara izin ver” →
+            kur. İlk açılışta bildirim iznini ver.
