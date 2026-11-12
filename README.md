@@ -75,6 +75,23 @@ Kendi bilgisayarında derlemek için `android/key.properties` dosyasını oluşt
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ve
 `flutter build appbundle --release` çalıştır.
 
+### Mağaza görselleri
+
+`store/play/` klasöründe Play Console'a yüklenecek görseller durur:
+
+| Dosya | Alan |
+|---|---|
+| `icon-512.png` | Uygulama simgesi (512 × 512) |
+| `feature-graphic-tr.png`, `feature-graphic-en.png` | Özellik grafiği (1024 × 500) |
+| `screenshots/tr-*.png`, `screenshots/en-*.png` | Telefon ekran görüntüleri (1080 × 1920) |
+
+Ekran görüntüleri uygulamanın kendi ekranlarından üretilir: **Store screenshots**
+iş akışı `tool/screenshots/store_screenshots_test.dart` ile ekranları örnek
+verilerle çizip `store/play/screenshots/raw/` klasörüne kaydeder,
+`tool/screenshots/compose.py` de bunları başlıklı telefon çerçevesine yerleştirir.
+Arayüz değişince iş akışını (Actions → *Store screenshots* → *Run workflow*)
+ve ardından `compose.py` betiğini yeniden çalıştır.
+
 ---
 
 ## 🚀 Hızlı başlangıç
