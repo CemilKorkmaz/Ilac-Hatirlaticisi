@@ -146,6 +146,7 @@ lib/
 └── widgets/                      # kart, halka, rozet, takvim seçici, toast…
 
 assets/icon/app_icon.png           # uygulama ikonu (launcher için)
+docs/privacy/index.html            # gizlilik politikası (GitHub Pages ile yayımlanır)
 preview/index.html                 # tarayıcıda çalışan tasarım önizlemesi
 ```
 
