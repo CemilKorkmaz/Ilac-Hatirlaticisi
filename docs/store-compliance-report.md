@@ -116,3 +116,23 @@ Kod tarafı düzeltmeler bir sonraki derlemede APK/AAB'ye girebilir.
 - Play: organizasyon hesabı gerekliliği (sağlık kategorisi), 12 tester × 14 gün kapalı test
 - Upload keystore + `flutter build appbundle --release`
 - 512×512 simge, 2+ ekran görüntüsü, 1024×500 feature graphic, yaş derecelendirme formu
+
+---
+
+## 5. Düzeltmeler sonrası yeniden tarama (aynı guard, aynı simülasyon)
+
+```
+ÖNCE ... critical=1 high=5 medium=3   VERDICT: BLOCKED
+SONRA .. critical=0 high=1 medium=4   VERDICT: CLEAR
+Coverage. complete ios=1 android=1 web=0
+```
+
+Kalan uyarılar:
+
+| Uyarı | Değerlendirme |
+|---|---|
+| `ANDROID-RUNTIME-PERMISSIONS` (`notification_service.dart:122`) | Heuristik, kısmen yanlış pozitif: izin `requestPermissions()` ile isteniyor, sonucu `SettingsController`'da saklanıyor, reddedilirse **"Ayarları aç"** diyaloğu çıkıyor. Tarayıcı, `flutter_local_notifications` çağrısını "doğrulama yok" sanıyor |
+| `APPLE-ACCESSIBILITY-HAPTICS` (`medications_screen.dart:31`) | "+" butonunda artık `Haptics.select()` var; tarayıcı `HapticFeedback.` çağrısını aradığı için sarmalayıcıyı görmüyor |
+| `APPLE-2.3-AGE-RATING-2026` · `GOOGLE-12-TESTER-RULE` | Kodla ilgisi yok, Console'da yapılacak |
+
+**Sonuç:** Kod tarafında yayına engel bir bulgu kalmadı. Kalan işler mağaza konsolu + imzalama + mağaza görselleri.
