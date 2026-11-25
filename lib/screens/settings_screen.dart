@@ -8,7 +8,9 @@ import '../notifications/notification_service.dart';
 import '../state/medication_controller.dart';
 import '../state/settings_controller.dart';
 import '../widgets/app_card.dart';
+import '../widgets/permission_helpers.dart';
 import '../widgets/toast.dart';
+import 'privacy_policy_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -167,6 +169,11 @@ class SettingsScreen extends StatelessWidget {
                         onTap: null,
                       ),
                       _SettingsRow(
+                        icon: CupertinoIcons.lock,
+                        title: l10n.t('privacyPolicy'),
+                        onTap: () => PrivacyPolicyScreen.open(context),
+                      ),
+                      _SettingsRow(
                         icon: CupertinoIcons.doc_text,
                         title: l10n.t('disclaimerTitle'),
                         subtitle: l10n.t('disclaimerBody'),
@@ -198,12 +205,12 @@ class SettingsScreen extends StatelessWidget {
     final bool granted = await notifications.requestPermissions();
     await settings.setNotificationPermission(requested: true, granted: granted);
     if (!context.mounted) return;
-    showToast(
-      context,
-      granted
-          ? context.l10n.t('permissionGranted')
-          : context.l10n.t('permissionDenied'),
-    );
+    if (granted) {
+      showToast(context, context.l10n.t('permissionGranted'));
+      return;
+    }
+    // Kalıcı ret: sistem diyaloğu bir daha çıkmaz, ayarlara yönlendir.
+    await offerOpenSettings(context);
   }
 
   Future<void> _resetData(

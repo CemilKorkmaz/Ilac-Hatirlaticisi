@@ -177,6 +177,27 @@ const Map<String, String> _tr = <String, String>{
   'onboardingSkip': 'Şimdi değil',
   'onboardingFooter':
       'İzinleri daha sonra Ayarlar → Hatırlatmalar bölümünden de verebilirsin.',
+  'permissionDeniedTitle': 'İzin verilmedi',
+  'permissionDeniedBody':
+      'Sistem izin penceresi yalnızca bir kez gösterilir. Bildirimleri açmak için telefon ayarlarına gidebilirsin.',
+  'openSystemSettings': 'Ayarları aç',
+  'privacyPolicy': 'Gizlilik Politikası',
+  'privacyIntro':
+      'İlaç Hatırlatıcı hiçbir kişisel veri toplamaz, hiçbir sunucuya göndermez ve üçüncü taraflarla paylaşmaz.',
+  'privacyBulletLocal':
+      'Girdiğin ilaç, vitamin, doz ve saat bilgileri yalnızca telefonunda saklanır.',
+  'privacyBulletNoInternet':
+      'Uygulama internet izni istemez; içinde analitik, reklam veya izleme kodu yoktur.',
+  'privacyBulletNoSharing': 'Hiçbir veri satılmaz, reklam amacıyla kullanılmaz.',
+  'privacyBulletNotifications':
+      'Hatırlatmalar telefonunun kendi bildirim sistemiyle, cihazında planlanır.',
+  'privacyBulletDelete':
+      'Uygulamayı sildiğinde ya da Ayarlar → Verileri sıfırla dediğinde tüm kayıtlar silinir.',
+  'privacyBulletMedical':
+      'Uygulama tıbbi tavsiye vermez; doz ve tedavi için doktoruna veya eczacına danış.',
+  'privacyContact':
+      'Sorular için: GitHub üzerinden issue açabilirsin (github.com/CemilKorkmaz/Ilac-Hatirlaticisi).',
+  'privacyUpdated': 'Son güncelleme: 12 Kasım 2026',
   'appName': 'İlaç Hatırlatıcı',
   'tabToday': 'Bugün',
   'tabMeds': 'İlaçlar',
@@ -298,6 +319,27 @@ const Map<String, String> _en = <String, String>{
   'onboardingSkip': 'Not now',
   'onboardingFooter':
       'You can also grant these later from Settings → Reminders.',
+  'permissionDeniedTitle': 'Permission denied',
+  'permissionDeniedBody':
+      'The system prompt only appears once. You can enable notifications from your phone settings.',
+  'openSystemSettings': 'Open settings',
+  'privacyPolicy': 'Privacy Policy',
+  'privacyIntro':
+      'Medicine Reminder collects no personal data, sends nothing to a server, and shares nothing with third parties.',
+  'privacyBulletLocal':
+      'The medications, vitamins, doses and times you enter are stored only on your phone.',
+  'privacyBulletNoInternet':
+      'The app requests no internet permission and contains no analytics, ads or trackers.',
+  'privacyBulletNoSharing': 'No data is sold or used for advertising.',
+  'privacyBulletNotifications':
+      'Reminders are scheduled on your device using the system notification service.',
+  'privacyBulletDelete':
+      'Uninstalling the app or using Settings → Reset data deletes every record.',
+  'privacyBulletMedical':
+      'This app does not give medical advice; confirm doses and treatment with your doctor or pharmacist.',
+  'privacyContact':
+      'Questions: open an issue on GitHub (github.com/CemilKorkmaz/Ilac-Hatirlaticisi).',
+  'privacyUpdated': 'Last updated: 12 November 2026',
   'appName': 'Med Reminder',
   'tabToday': 'Today',
   'tabMeds': 'Meds',

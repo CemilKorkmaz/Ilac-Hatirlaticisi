@@ -175,6 +175,14 @@ yeni dil eklerken aynı testi genişletmen yeterli.
 
 ---
 
+## 🔒 Gizlilik ve mağaza uyumluluğu
+
+- Gizlilik politikası: [`docs/privacy-policy.md`](docs/privacy-policy.md) (TR + EN, uygulama içinden de açılır)
+- Mağaza uyumluluk denetimi: [`docs/store-compliance-report.md`](docs/store-compliance-report.md)
+- Uygulama **internet izni istemez**; hiçbir analitik/reklam SDK'sı yoktur, tüm veriler cihazda kalır.
+- iOS: `PrivacyInfo.xcprivacy`, `ITSAppUsesNonExemptEncryption`, R8 + ProGuard kuralları
+  `tool/apply_platform_config.py` tarafından otomatik uygulanır.
+
 ## 🛠 Platform notları
 
 `tool/apply_platform_config.py` Android tarafında şunları ekler:

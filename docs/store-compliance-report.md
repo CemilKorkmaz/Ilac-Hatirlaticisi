@@ -91,3 +91,28 @@ Bunlar kod taramasıyla yakalanmaz ama yayını doğrudan etkiler:
 
 **Verdikt:** Şu hâliyle **yayına hazır değil** — 1 kritik (iOS gizlilik manifesti) + 5 yüksek öncelikli madde var.
 Kod tarafı düzeltmeler bir sonraki derlemede APK/AAB'ye girebilir.
+
+---
+
+## 4. Uygulanan düzeltmeler (2026-11-12, sürüm 1.0.0+4)
+
+| # | Bulgu | Durum | Nerede |
+|---|---|---|---|
+| 1 | Privacy manifest yok | ✅ **Düzeltildi** | `tool/apply_platform_config.py` → `ios/Runner/PrivacyInfo.xcprivacy` üretir + `project.pbxproj`'a Resources olarak ekler (`NSPrivacyTracking=false`, `UserDefaults CA92.1`) |
+| 2-3 | Gizlilik politikası yok | ✅ **Hazır** | `docs/privacy-policy.md` (TR+EN) + uygulama içi **Ayarlar → Gizlilik Politikası** ekranı |
+| 4 | Export compliance | ✅ **Düzeltildi** | `Info.plist` → `ITSAppUsesNonExemptEncryption = false` |
+| 5 | R8 kapalı | ✅ **Düzeltildi** | release buildType → `isMinifyEnabled` + `isShrinkResources` + `proguard-rules.pro` (Gson/bildirim keep kuralları) |
+| 6 | İzin reddi sonrası yönlendirme | ✅ **Düzeltildi** | İzin reddedilirse "Ayarları aç" diyaloğu (`app_settings` paketi) — onboarding + ayarlar |
+| 7 | "+" butonunda haptik yok | ✅ **Düzeltildi** | `medications_screen.dart` |
+| 8-9 | Yaş derecelendirme / 12 tester | ⏳ **Console işi** | Aşağıdaki adımlar |
+
+### Gizlilik politikası URL'si (GitHub Pages)
+1. Repo → Settings → **Pages** → Source: `Deploy from a branch` → Branch: `main`, Folder: `/docs` → Save
+2. Yayın adresi: `https://cemilkorkmaz.github.io/Ilac-Hatirlaticisi/privacy-policy`
+   (GitHub, `.md` dosyalarını Jekyll ile HTML'e çevirir)
+3. Bu URL'yi **Play Console → Store listing → Privacy policy** ve **App Store Connect → App Privacy → Privacy Policy URL** alanlarına gir
+
+### Kalan console adımları
+- Play: organizasyon hesabı gerekliliği (sağlık kategorisi), 12 tester × 14 gün kapalı test
+- Upload keystore + `flutter build appbundle --release`
+- 512×512 simge, 2+ ekran görüntüsü, 1024×500 feature graphic, yaş derecelendirme formu

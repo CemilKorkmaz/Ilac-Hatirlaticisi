@@ -30,6 +30,47 @@ DESUGAR_DEPENDENCY = "com.android.tools:desugar_jdk_libs:2.1.4"
 # Launcher'da görünen ad (flutter create proje adını yazar: ilac_hatirlaticisi)
 APP_LABEL = "İlaç Hatırlatıcı"
 
+# App Store, Mayıs 2024'ten beri "required reason API" kullanan uygulamalardan
+# PrivacyInfo.xcprivacy istiyor. shared_preferences (UserDefaults) bu kapsamda.
+PRIVACY_MANIFEST = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>NSPrivacyTracking</key>
+\t<false/>
+\t<key>NSPrivacyTrackingDomains</key>
+\t<array/>
+\t<key>NSPrivacyCollectedDataTypes</key>
+\t<array/>
+\t<key>NSPrivacyAccessedAPITypes</key>
+\t<array>
+\t\t<dict>
+\t\t\t<key>NSPrivacyAccessedAPIType</key>
+\t\t\t<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+\t\t\t<key>NSPrivacyAccessedAPITypeReasons</key>
+\t\t\t<array>
+\t\t\t\t<string>CA92.1</string>
+\t\t\t</array>
+\t\t</dict>
+\t</array>
+</dict>
+</plist>
+"""
+
+# flutter_local_notifications planlanan bildirimleri Gson ile serileştiriyor;
+# R8 bu sınıfları silerse hatırlatmalar sessizce çalışmaz.
+PROGUARD_RULES = """# flutter_local_notifications: planlanan bildirimler Gson ile serileştirilir.
+-keep class com.dexterous.** { *; }
+-keep class com.google.gson.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
+-dontwarn com.google.gson.**
+-dontwarn com.dexterous.**
+"""
+
 PERMISSIONS = (
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.SCHEDULE_EXACT_ALARM",
@@ -134,7 +175,28 @@ def patch_gradle() -> None:
         else:
             text = text.rstrip() + f"\n\ndependencies {{\n{dependency}\n}}\n"
 
-    # 3) compileSdk must be at least 35 for the notifications plugin
+    # 3) R8 (kod + kaynak küçültme). Play, Şubat 2027'den itibaren bekliyor.
+    if "isMinifyEnabled" not in text and "minifyEnabled" not in text:
+        release = re.search(r"buildTypes\s*\{[\s\S]*?release\s*\{", text)
+        if release:
+            if is_kotlin:
+                inject = (
+                    "\n            isMinifyEnabled = true"
+                    "\n            isShrinkResources = true"
+                    '\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
+                )
+            else:
+                inject = (
+                    "\n            minifyEnabled true"
+                    "\n            shrinkResources true"
+                    '\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"'
+                )
+            end = release.end()
+            text = text[:end] + inject + text[end:]
+        else:
+            warnings.append("could not find a release buildType in build.gradle (R8 skipped)")
+
+    # 4) compileSdk must be at least 35 for the notifications plugin
     match = re.search(r"compileSdk(?:\s*=\s*|\s+)(\d+)", text)
     if match and int(match.group(1)) < 35:
         text = text.replace(match.group(0), match.group(0).replace(match.group(1), "35"))
@@ -142,7 +204,13 @@ def patch_gradle() -> None:
 
     if text != original:
         path.write_text(text, encoding="utf-8")
-        changes.append(f"{path.name}: desugaring enabled")
+        changes.append(f"{path.name}: desugaring + R8")
+
+    proguard = path.parent / "proguard-rules.pro"
+    if "isMinifyEnabled" in text or "minifyEnabled" in text:
+        if not proguard.exists():
+            proguard.write_text(PROGUARD_RULES, encoding="utf-8")
+            changes.append("proguard-rules.pro: notification keep rules")
 
 
 def patch_ios_display_name() -> None:
@@ -160,6 +228,74 @@ def patch_ios_display_name() -> None:
     if updated != text:
         plist.write_text(updated, encoding="utf-8")
         changes.append("ios/Runner/Info.plist: CFBundleDisplayName")
+
+
+def patch_ios_info_plist() -> None:
+    """ITSAppUsesNonExemptEncryption — yoksa TestFlight "Missing Compliance"da kalır."""
+    plist = ROOT / "ios/Runner/Info.plist"
+    if not plist.exists():
+        return
+    text = plist.read_text(encoding="utf-8")
+    if "ITSAppUsesNonExemptEncryption" in text:
+        return
+    idx = text.rfind("</dict>")
+    if idx == -1:
+        warnings.append("ios Info.plist has no closing </dict> (export compliance skipped)")
+        return
+    text = text[:idx] + "\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n" + text[idx:]
+    plist.write_text(text, encoding="utf-8")
+    changes.append("ios/Runner/Info.plist: ITSAppUsesNonExemptEncryption")
+
+
+# pbxproj'a eklenecek dosyanın kimlikleri (24 haneli hex, şablonla çakışmıyor)
+PBX_BUILD_ID = "A1B2C3D4E5F60718293A4B5C"
+PBX_FILE_ID = "A1B2C3D4E5F60718293A4B5D"
+PRIVACY_FILE_NAME = "PrivacyInfo.xcprivacy"
+
+
+def patch_ios_privacy_manifest() -> None:
+    """PrivacyInfo.xcprivacy dosyasını yazar ve Xcode projesine resource olarak ekler."""
+    ios = ROOT / "ios"
+    if not ios.exists():
+        return
+
+    manifest = ios / "Runner" / PRIVACY_FILE_NAME
+    if not manifest.exists():
+        manifest.write_text(PRIVACY_MANIFEST, encoding="utf-8")
+        changes.append(f"ios/Runner/{PRIVACY_FILE_NAME}: oluşturuldu")
+
+    pbxproj = ios / "Runner.xcodeproj" / "project.pbxproj"
+    if not pbxproj.exists():
+        warnings.append("project.pbxproj not found (privacy manifest not linked)")
+        return
+
+    text = pbxproj.read_text(encoding="utf-8")
+    if PRIVACY_FILE_NAME in text:
+        return
+
+    anchors = {
+        "build": ("/* Begin PBXBuildFile section */\n",
+                  f"\t\t{PBX_BUILD_ID} /* {PRIVACY_FILE_NAME} in Resources */ = {{isa = PBXBuildFile; fileRef = {PBX_FILE_ID} /* {PRIVACY_FILE_NAME} */; }};\n"),
+        "file": ("/* Begin PBXFileReference section */\n",
+                 f"\t\t{PBX_FILE_ID} /* {PRIVACY_FILE_NAME} */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = {PRIVACY_FILE_NAME}; sourceTree = \"<group>\"; }};\n"),
+        "group": ("1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,\n",
+                  f"\t\t\t\t{PBX_FILE_ID} /* {PRIVACY_FILE_NAME} */,\n"),
+        "phase": ("3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,\n",
+                  f"\t\t\t\t{PBX_BUILD_ID} /* {PRIVACY_FILE_NAME} in Resources */,\n"),
+    }
+
+    patched = text
+    for key, (anchor, insert) in anchors.items():
+        if anchor not in patched:
+            warnings.append(
+                f"project.pbxproj anchor '{key}' bulunamadı — {PRIVACY_FILE_NAME} "
+                "Xcode'da elle Runner target'ına eklenmeli"
+            )
+            return
+        patched = patched.replace(anchor, anchor + insert, 1)
+
+    pbxproj.write_text(patched, encoding="utf-8")
+    changes.append("Runner.xcodeproj: PrivacyInfo.xcprivacy resource olarak eklendi")
 
 
 def check_agp() -> None:
@@ -185,6 +321,8 @@ def main() -> int:
     patch_manifest()
     patch_gradle()
     patch_ios_display_name()
+    patch_ios_info_plist()
+    patch_ios_privacy_manifest()
     check_agp()
 
     if changes:

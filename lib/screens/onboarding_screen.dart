@@ -7,6 +7,7 @@ import '../l10n/app_strings.dart';
 import '../notifications/notification_service.dart';
 import '../state/settings_controller.dart';
 import '../widgets/app_card.dart';
+import '../widgets/permission_helpers.dart';
 
 /// First-run screen: explains the app and asks for the two permissions that
 /// reminders depend on (notifications + exact alarms on Android).
@@ -73,6 +74,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _notificationsGranted = granted;
       _asking = false;
     });
+
+    if (!granted) {
+      // Sistem diyaloğu yalnızca bir kez gösterilir; kullanıcıyı ayarlara götür.
+      await offerOpenSettings(context);
+    }
   }
 
   Future<void> _askAlarms() async {
